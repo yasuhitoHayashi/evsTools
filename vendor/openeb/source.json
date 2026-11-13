@@ -1,0 +1,29 @@
+{
+  "upstream": "https://github.com/prophesee-ai/openeb.git",
+  "commit": "9003b5416676e78ba994d912087486cfa94fae73",
+  "submodules": {
+    "sdk/modules/stream/cpp/3rdparty/hdf5_ecf": "b982d908a0bc0afd9104d226607bedb1a11b2a95"
+  },
+  "patch_sha256": "fff9342665d772ee09a9e2c15334763a6664786be44fca911c083b56b1ce3dee",
+  "patched_files": {
+    "hal/cpp/samples/metavision_platform_info/CMakeLists.txt": "f0eae562539e78e196471d96c00f6e2dcb0219187234b17b56f892fef9782cb9",
+    "hal/cpp/samples/metavision_platform_info/metavision_platform_info.cpp": "ed909984a8cb9917896e113ccfbf9c8db17e14e966a526685858a568b8f38114",
+    "hal/python/bindings/i_camera_synchronization_python.cpp": "c59e0cb7805b4c0cc9b62b121283ec59040221c35b3c2e9c561ffb541f8e9fb5",
+    "hal_psee_plugins/lib/CMakeLists.txt": "6b287b1dc305278c8d191c4ae649814426a9501331123af2afef5ff42bafc9f6",
+    "hal_psee_plugins/psee_hw_layer_headers/include/metavision/psee_hw_layer/boards/treuzell/tz_libusb_board_command.h": "bf063c0364d5478457ab1d3c5fe30358e4ae0dfce855f35d52fc57fb063ff4b6",
+    "hal_psee_plugins/psee_hw_layer_headers/include/metavision/psee_hw_layer/boards/utils/psee_libusb.h": "0422ed09f98e271174c728bcf06ba7ea627380dc1957f2d1ac7c12e916b66cb4",
+    "hal_psee_plugins/samples/metavision_imx636_facility_casting_sample/CMakeLists.txt": "da4409d822089d1fa6f95ecb305aa783e26d66cb3c775b16c4aa09c78a89223b",
+    "hal_psee_plugins/src/boards/treuzell/tz_hw_identification.cpp": "8e545ec4bfd805cf9471c39f2b66eb59eaccf9447963486e3a356cf559e1ce09",
+    "hal_psee_plugins/src/boards/treuzell/tz_libusb_board_command.cpp": "b3e595bdd258821795dab67cca32ea71c8e95683322d246becb1e46a6b17d336",
+    "hal_psee_plugins/src/boards/utils/psee_libusb.cpp": "4d504631f5c16677161177d0d0965968c6e6e429425c7217ad6552404ca8bac0",
+    "hal_psee_plugins/src/boards/v4l2/CMakeLists.txt": "0ddecd8596f60ee4330c5fa46b7909532110528bed31cedbec8d8fb602f4cc71",
+    "hal_psee_plugins/src/devices/imx636/imx636_tz_device.cpp": "302272d3b75de510a168546036e09be255caffd1c86b2b4c1af15d84ca666363",
+    "hal_psee_plugins/src/devices/imx646/imx646_tz_device.cpp": "ef0edd393dbcb9dd31ee4a2cc3ddf98a042ecc84cae248b2ed87bc2a60289c37",
+    "hal_psee_plugins/src/devices/others/CMakeLists.txt": "739f822d2715bb11e00989ab454bc5b4c40bfc3a7bd84c77ea03acf4191ea627",
+    "hal_psee_plugins/src/plugin/CMakeLists.txt": "c161fffb849d696a635d121b0d6fe05efc1ff7a8547b2914c2886f23b524fa15",
+    "hal_psee_plugins/src/utils/tz_device_control.cpp": "cebacae868dc4a60f1c5e9bc59c7673163fe7bba412a34be8759406e7df56b92",
+    "sdk/modules/ui/cpp/src/base_window.cpp": "f2cf6d6a35af15ce0be5f4b11a57dc1d5c8cec926aff3cf5bfb4b0534d32c9a1",
+    "hal_psee_plugins/resources/rules/ca_device.rules": "df12dbd2bada53afb5da369d95dd7e90fc40dee66df1d79981030437ef71a0e1",
+    "hal_psee_plugins/src/plugin/silky_common.cpp": "91261d6f452024cebfebf306f0a7c5f76fcff72d12fa0c10af7e6fc31c683b06"
+  }
+}

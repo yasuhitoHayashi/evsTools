@@ -1,0 +1,79 @@
+evsTools — このMac用の独立環境（2026-10-30）
+
+配置: /path/to/evsTools（旧 ytLab）
+
+起動:
+  evsTools.command をダブルクリック
+  または、ターミナルで:
+  /path/to/evsTools/bothview-html-run.sh
+  起動画面: http://127.0.0.1:5050/
+  終了: 起動したターミナルで Ctrl+C
+  保存先の初期値: bothView_HTML/records
+
+旧CenturyArks版BothView:
+  /path/to/evsTools/bothview-run.sh
+
+構成:
+  .openeb-local/env      Python 3.11.17、NumPy 1.26.4、OpenCV 4.10.0、
+                        FFmpeg 7.1.0、Web画面とカメラAPIの追加パッケージ
+  .openeb-local/build    この配置で再ビルドしたOpenEB 5.2.0
+  openeb                SilkyEvCam、EVK4共存、macOS対応の改修済みソース
+  environment           固定パッケージ一覧、Python wheels、復元・検証用スクリプト
+
+専用環境はHomebrew・pyenv・ユーザー共通Pythonパッケージを使わない。
+環境変数の変更は起動したプロセスとその子にのみ適用する。
+動画出力は専用のFFmpegを必須とし、共有側へ自動で切り替えない。
+HTML版と旧CenturyArks版は同じ専用Pythonを使用する。
+Pythonの追加パッケージを変更すると両方に影響するため、変更後は検証する。
+
+明示した外部依存:
+  macOS標準機能
+  Apple Command Line Tools（再ビルド時のclang、SDK、gitなど）
+  既存のVimba X SDK:
+    /Library/Frameworks/VmbC.framework
+    /Library/Frameworks/VmbImageTransform.framework
+    /Library/Application Support/Allied Vision/Vimba X/cti
+  Vimba本体の同梱・更新や、システム設定の変更は行っていない。
+
+環境の復元・再ビルド:
+  /path/to/evsTools/setup-evstools.sh
+  固定した129パッケージとハッシュ付きのPython追加パッケージを使用する。
+  持込キャッシュが揃っていればネット接続なしで復元できる。
+  ネイティブパッケージのキャッシュがなければ、固定一覧の配布元へ接続する。
+  Python wheelsは environment/wheels 内に保存してある。
+  フォルダの移動や改名を再度行う場合は、最終配置で専用環境とbuildを
+  作り直す必要がある。環境全体をそのまま移動して使うことはできない。
+
+検証:
+  /path/to/evsTools/evstools-check.sh
+  SDK実体の読み込み、ネイティブ依存先、H.264出力、模擬カメラ、
+  Pythonの回帰テストを確認する。実カメラの撮影は開始しない。
+  最新の依存検証結果: .openeb-local/logs/isolation-latest.json
+  JavaScript回帰テストは開発時に別途Nodeで実行する。
+  Nodeは撮影・再生・書き出しの実行時依存には含まれない。
+
+移行時の検証:
+  OpenEBビルド成功、Python 100件、JavaScript 17件成功。
+  ネイティブ749ファイル、読み込まれた829ライブラリを確認。
+  Homebrew・旧PC・旧OpenEB・pyenvへの禁止参照はなし。
+  模擬カメラ320イベントの取得と画像生成、H.264動画生成に成功。
+  Vimba Xの初期化と旧BothViewのhelp表示に成功。
+  実カメラはEVS・フレームとも検出0台。実機撮影・同期精度は未検証。
+  従来のカメラ設定・同期方式は保存先のauto化以外は引き継いでいる。
+
+退避:
+  .migration/2026-10-30/
+  元ファイル、アプリのソース、OpenEB差分、旧PC環境を保存。
+  .bothview-local/BothView_macOS には改修済みの実行ソースがあるため、
+  .bothview-local を一括して不要なキャッシュとして削除しないこと。
+  OPENEB-MAC.txt、bothView_HTML/MAC_SETUP.txt、.bothview-local/STATUS.txt
+  の移行元の記録は履歴として残してある。
+
+2026-11-11 BothViewのMaster / Slave制御を追加:
+  起動画面でBothViewを選ぶと、役割とトリガー条件を設定できる。
+  カメラ未接続でも保存可能。詳細は BOTHVIEW_TRIGGER_SETUP.txt を参照。
+
+2026-11-12: 撮影・再生の入口を5構成へ整理。
+  EVS×1 / EVS–EVS / BothView×1 / BothView–EVS / BothView–BothView。
+  EVSの録画開始・終了は各PCで操作。時計同期は配線を使用するときだけ有効にする。
+  操作・保存先・信号仕様は CAMERA_CONFIGURATIONS.txt を参照。

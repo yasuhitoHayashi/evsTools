@@ -1,0 +1,58 @@
+bothViewControl:
+  frameActivation: RisingEdge
+  frameLine: Line1
+  recordActiveHigh: false
+  recordLine: Line2
+  role: master
+  startDelayMs: 2000
+bothViewHW:
+  eventCamHW:
+    pixel:
+      height: 4.86
+      width: 4.86
+    resolution:
+    - 1280
+    - 720
+  frameCamHW:
+    frame_shift:
+      height: 0
+      width: 0
+    pixel:
+      height: 3.45
+      width: 3.45
+    resolution:
+    - 1936
+    - 1216
+captureConfigurations: {}
+eventCam:
+  bias:
+    diff_off: 20
+    diff_on: 20
+  eventRateLimit:
+    enabled: true
+    eventsPerSecond: 40000000
+  triggerIn: true
+frameCam:
+  bandwidthPreset: safe
+  exposure: Once
+  externalTrigger:
+    activation: RisingEdge
+    enabled: false
+    outputInverter: true
+    outputLine: Line0
+    source: Line1
+  frameRate: 10
+  gain:
+    mode: Manual
+    value: 0
+preview:
+  autoDegrade: true
+  preset: record_priority
+recording:
+  save_location: auto
+  file_prefix: ''
+synchronization:
+  cameraTimestampFrequencyHz: 1000000000
+  hostAnchorToleranceMs: 40
+  intervalToleranceUs: 3000
+  triggerChannel: 0

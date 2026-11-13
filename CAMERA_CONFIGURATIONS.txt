@@ -1,0 +1,79 @@
+evsTools — カメラ構成と役割（2026-11-12）
+
+起動:
+  evsTools.command → 撮影する構成 → カメラの割り当て・役割を設定 → 起動。
+  EVS×1 / EVS–EVS / BothView×1 / BothView–EVS / BothView–BothView の5構成。
+  BothViewはフレームカメラ1台とEVS1台を組み合わせた1組を指す。
+  カメラ未接続でも「設定を保存」を使用でき、カメラIDも直接入力できる。
+  設定は bothView_HTML/config.yaml の captureConfigurations に構成別に保存する。
+  検証時の仮カメラIDや保存先を本番設定へ書き込むことはしない。
+
+単体構成:
+  EVS×1:
+    Master / SlaveはEVSの時計同期の役割。
+    どちらを選んでも録画開始・終了はこのPCのボタンで行う。
+    別PCのEVS録画は各PCで操作し、ネットワークでの自動録画連動は行わない。
+    「EVSの時計同期を使う」がOFFの場合はSDKをstandaloneに設定する。
+  BothView×1:
+    MasterはPCの録画開始・停止を使用する。
+    Slaveは外部Masterの撮像パルスと録画ON/OFF信号に従う。
+    PCの停止で録画とトリガー待機を解除でき、「トリガー待機を再開」で再待機する。
+    EVSの時計同期を有効にする場合は、同じ役割をEVSへ適用する。
+
+複数台構成（このPCにすべてのカメラを接続）:
+  EVS–EVS:
+    異なるEVSのIDをA・Bへ割り当て、時計同期のMasterにする側を選ぶ。
+    PCの操作で2台の録画を開始・停止し、同じセッションIDを使用する。
+  BothView–EVS:
+    AはBothView、Bは追加EVS。BothViewがMasterとなる。
+    PCの操作でフレーム1台・EVS2台の保存を開始・停止する。
+    時計同期を有効にした場合、BothView側EVSをMaster、追加EVSをSlaveにする。
+  BothView–BothView:
+    各組のフレームカメラとEVSをA・Bへ割り当て、Masterにする組を選ぶ。
+    同一のカメラIDの重複や、2台構成での未指定は起動前に拒否する。
+    IDを指定したフレームカメラが見つからなくても別カメラへ自動切替しない。
+    Masterの撮像を一時停止し、Slave側・Master側の保存を準備してから撮像を再開する。
+    録画はブラウザーから独立したサーバー側で管理する。
+    途中失敗は開始済みの保存を停止し、停止未確認はセッションを維持して再試行できる。
+
+信号と時計:
+  BothView間: Master Line1 → Slave Line1（撮像）、Line2 → Line2（録画ON/OFF）。
+  各組: フレーム Line0 → 対応するEVS Trigger In（露光タイミングを記録）。
+  標準はLine1立上り、Line2 Lowで録画ON、Masterの準備待ち2000ms。
+  外部Masterに従うBothView×1 Slaveは、起動・再接続・手動停止後に
+  一度録画OFFを確認してから次のONを受け付ける。
+  同じPC内のBothView–BothViewは両組の保存準備を直接確認して制御する。
+  外部Masterとの2信号接続にはSlaveからの準備完了返信はない。
+
+  EVSのSync配線は上記Trigger Inの配線とは別。
+  EVSの時計同期は初期状態ではOFF。配線を使用するときだけ有効にする。
+  ONでは、イベント取得の開始前にSDKのMaster/Slaveモードを適用し、読戻しを検証する。
+  非対応・適用失敗・読戻し不一致は接続エラーとして表示し、録画を開始しない。
+  再接続にも同じカメラID・役割を適用する。
+  設定の適用は、物理的な同期成立や精度の保証を意味しない。
+  時計の役割と設定読戻しをEVSのcamera_settings.json / evs_summary.jsonに記録する。
+
+保存・再生:
+  EVS×1、EVS–EVS、BothView×1、BothView–EVSは従来の保存形式を使用する。
+  BothView–BothViewは親の保存先を選び、
+    保存先/bothview_a/共通セッションID/{frame,evs,...}
+    保存先/bothview_b/共通セッションID/{frame,evs,...}
+    保存先/共通セッションID/capture_group.json
+  に保存する。各組のフレームとEVSの既存の監査・再生形式を保持する。
+  再生側も5構成から選べる。
+  BothView–BothViewでは共通セッションを選んでA・B両方を開く。
+  再生・時刻移動はそれぞれの画面で操作する（2組の連動再生は行わない）。
+  保存先を変更するときは撮影画面で反映してから録画する。
+  カメラが複数あるときは、起動画面のカメラIDを確認する。
+
+検証範囲:
+  カメラ未接続での5構成選択、設定保存、撮影・再生画面の起動を確認。
+  模擬カメラによる開始順序、共有セッション、停止、切断、途中失敗と再試行、
+  保存先の復元、SDK時計設定の適用順序と読戻し、カメラ割り当てをテストする。
+  実機での信号入出力、時計同期、同期精度、2組同時接続時の帯域は未検証。
+
+2026-11-12 修正: OpenEBのPython接続部へSyncMode列挙型の定義を追加。
+  時計同期OFFでもget_mode()で接続が失敗する問題を解消した。
+  実SDKと内蔵模擬カメラによる読戻しテストを追加。
+  Mac上のSilkyEvCam実機で、standalone設定・イベント取得・露光トリガー受信を確認。
+  外部クロックを用いたMaster/Slave時刻同期の精度確認とは別の検証。

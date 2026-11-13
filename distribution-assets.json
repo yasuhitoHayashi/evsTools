@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "bundles": [
+    {
+      "platform": "windows-x64",
+      "filename": "evsTools-Windows-20261113-autosetup-preview9.zip",
+      "sha256": "f37b73cf930e60e38717e255907b4e68ea979ae962875a206c7078352861afec",
+      "prefix": "evsTools-Windows/",
+      "assets": {
+        "windows/vendor/MinGit-2.56.1-64-bit.zip": "4a92850b6e917da4fd010669b614b55dccf5b0ec333a534cc4be4700dfefdafd",
+        "windows/vendor/openeb-5.2.0-evstools-source.zip": "bff93ff081e5898be3420e1e3a317266625ceb9474220708d19713bfee5456ad",
+        "windows/vendor/pkgconf-2.3.0-windows-x64.zip": "b42155bd16a22de3bd63244e4032951decbf27111225b47b4e5b2e77b2b3d668",
+        "windows/vendor/uv-x86_64-pc-windows-msvc.zip": "0cdc5b38fe5a8168ed6a25814f5ba43c21d313dd3187314fccb37b7cec46e021",
+        "windows/vendor/vcpkg-fba75d0.zip": "da59448dc73582865236477fb4b705f4e9e6c4c9780d71f26e569ac6ea221a7c",
+        "windows/wheels/blinker-1.9.0-py3-none-any.whl": "ba0efaa9080b619ff2f3459d1d500c57bddea4a6b424b60a91141db6fd2f08bc",
+        "windows/wheels/click-8.5.1-py3-none-any.whl": "8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37",
+        "windows/wheels/cmake-3.31.6-py3-none-win_amd64.whl": "bbaed969cef3c427f4f17591feb28db4ae595e3a4bbd45cb35522cee14df6a32",
+        "windows/wheels/flask-3.1.3-py3-none-any.whl": "f4bcbefc124291925f1a26446da31a5178f9483862233b23c0c96a20701f670c",
+        "windows/wheels/h5py-3.12.1-cp311-cp311-win_amd64.whl": "3fdf95092d60e8130ba6ae0ef7a9bd4ade8edbe3569c13ebbaf39baefffc5ba4",
+        "windows/wheels/imageio_ffmpeg-0.6.0-py3-none-win_amd64.whl": "02fa47c83703c37df6bfe4896aab339013f62bf02c5ebf2dce6da56af04ffc0a",
+        "windows/wheels/itsdangerous-2.2.0-py3-none-any.whl": "c6242fc49e35958c8b15141343aa660db5fc54d4f13a1db01a3f5891b98700ef",
+        "windows/wheels/jinja2-3.1.6-py3-none-any.whl": "85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67",
+        "windows/wheels/markupsafe-3.0.4-cp311-cp311-win_amd64.whl": "fdb4ca07ab75ffadab4a8b135ad59cdbb3156b99310f3d565370da74a15d6bd3",
+        "windows/wheels/numpy-1.26.4-cp311-cp311-win_amd64.whl": "cd25bcecc4974d09257ffcd1f098ee778f7834c3ad767fe5db785be9a4aa9cb2",
+        "windows/wheels/opencv_python-4.10.0.84-cp37-abi3-win_amd64.whl": "32dbbd94c26f611dc5cc6979e6b7aa1f55a64d6b463cc1dcd3c95505a63e48fe",
+        "windows/wheels/pyyaml-6.0.3-cp311-cp311-win_amd64.whl": "9f3bfb4965eb874431221a3ff3fdcddc7e74e3b07799e0e84ca4a0f867d449bf",
+        "windows/wheels/werkzeug-3.1.9-py3-none-any.whl": "6392e50c78460ba618e5b21f08a71f59c99ce99cdc6cf6e3dd7e6ccca8754fab"
+      }
+    },
+    {
+      "platform": "macos-arm64",
+      "filename": "evsTools-macOS-arm64-assets-20261113.zip",
+      "sha256": "ffa609a2cf716f65616987b93a84c1f93da4113a6d14e72085e2b122abbaee8c",
+      "prefix": "evsTools-macOS-assets/",
+      "assets": {
+        "environment/wheels/h5py-3.16.0-cp311-cp311-macosx_11_0_arm64.whl": "c3f0a0e136f2e95dd0b67146abb6668af4f1a69c81ef8651a2d316e8e01de447",
+        "environment/wheels/future-1.0.0-py3-none-any.whl": "929292d34f5872e70396626ef385ec22355a1fae8ad29e1a734c3e43f9fbc216",
+        "environment/wheels/werkzeug-3.1.9-py3-none-any.whl": "6392e50c78460ba618e5b21f08a71f59c99ce99cdc6cf6e3dd7e6ccca8754fab",
+        "environment/wheels/click-8.5.0-py3-none-any.whl": "255bc9599cf7748b4b1a446ccc735421bd08a2ae529a8b88597d3de5664ee360",
+        "environment/wheels/vmbpy-1.0.4-py3-none-any.whl": "101f29ef671a009e158a25d3041c0c2dd39324c3d4c7f016f974c01086bc4bd1",
+        "environment/wheels/flask-3.1.3-py3-none-any.whl": "f4bcbefc124291925f1a26446da31a5178f9483862233b23c0c96a20701f670c",
+        "environment/wheels/pyyaml-6.0.3-cp311-cp311-macosx_11_0_arm64.whl": "652cb6edd41e718550aad172851962662ff2681490a8a711af6a4d288dd96824",
+        "environment/wheels/itsdangerous-2.2.0-py3-none-any.whl": "c6242fc49e35958c8b15141343aa660db5fc54d4f13a1db01a3f5891b98700ef",
+        "environment/wheels/markupsafe-3.0.4-cp311-cp311-macosx_11_0_arm64.whl": "7d3391b2188d18737cb2fa147028b1096236eaa7e156446c650a489fa2cadc91",
+        "environment/wheels/ffmpeg_python-0.2.0-py3-none-any.whl": "ac441a0404e053f8b6a1113a77c0f452f1cfc62f6344a769475ffdc0f56c23c5",
+        "environment/wheels/blinker-1.9.0-py3-none-any.whl": "ba0efaa9080b619ff2f3459d1d500c57bddea4a6b424b60a91141db6fd2f08bc",
+        "environment/wheels/jinja2-3.1.6-py3-none-any.whl": "85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67",
+        ".openeb-local/tools/bin/micromamba": "c547639f5caf742236641c362746abb4a3505774753ecd08fe341643670c4c01"
+      }
+    }
+  ]
+}

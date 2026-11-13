@@ -1,0 +1,42 @@
+# Per-machine environments, recordings, logs, and migration history.
+/.openeb-local/
+/.windows-local/
+/.bothview-local/
+/.bothview-html-local/
+/.migration/
+/dist/
+/records/
+/recordings/
+/bothView_HTML/records/
+/bothView_HTML/recordings/
+/bothView_HTML/config.yaml
+/environment/other-project-consumers.json
+# Existing SDK checkout and legacy vendor examples remain on this Mac.
+# The pinned upstream revision and local changes are in vendor/openeb/.
+/openeb/
+/BothView_V5_3/
+/SilkyEvCam_plugin_Source_for_MV500/
+/bothview-run.sh
+/OPENEB-MAC.txt
+/HOMEBREW_REVIEW.txt
+# Distribution assets are restored from verified release ZIPs.
+/windows/vendor/*.zip
+/windows/wheels/
+/environment/wheels/
+# Generated files and credentials.
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+*.log
+*.raw
+*.pgm
+*.ckpt
+*.pem
+*.key
+credentials.json
+settings.local.json

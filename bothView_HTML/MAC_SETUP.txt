@@ -1,0 +1,9 @@
+evsTools macOS Apple Silicon セットアップ
+
+通常の起動は、最上位のevsTools.commandを使用してください。
+新しいソース取得時は、最上位README.mdのMac手順に従い、MacアセットZIPを復元した後にsetup-evstools.shを実行します。
+専用環境は.openeb-local内に作成され、既存のHomebrewやユーザーPython環境を通常起動には使用しません。
+Vimba X本体はメーカーから導入してください。
+SDKの版・変更差分はvendor/openeb/source.jsonとevstools.patchで管理します。
+個別のconfig.yaml、records、構築済み環境はGit管理しません。
+詳細はREADME.md、EVSTOOLS_SETUP.txt、bothView_HTML/SYNC_COMPARISON.mdを参照してください。

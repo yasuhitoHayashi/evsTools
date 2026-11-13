@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>bothViewer · 構成選択</title><link rel="stylesheet" href="static/modeSelector.css"></head>
+<body><main class="shell">
+<header><span class="mark">B</span><div><h1>bothViewer</h1><p>使用する構成を選択してください</p></div></header>
+<section><h2>撮影する構成</h2><div class="mode-grid">
+<button class="mode-card" data-mode="capture_evs_single"><b>EVS×1</b><span>EVS 1台 · Master／Slaveを選択</span></button>
+<button class="mode-card" data-mode="capture_evs_dual"><b>EVS–EVS</b><span>EVS 2台 · このPCで録画を操作</span></button>
+<button class="mode-card" data-mode="capture_both"><b>BothView×1</b><span>フレーム1台＋EVS1台 · Master／Slaveを選択</span></button>
+<button class="mode-card" data-mode="capture_both_evs"><b>BothView–EVS</b><span>BothView 1組＋追加EVS1台</span></button>
+<button class="mode-card" data-mode="capture_both_dual"><b>BothView–BothView</b><span>BothView 2組 · フレーム2台＋EVS2台</span></button>
+</div></section>
+<section class="camera-select"><div class="inventory"><h2>接続されているカメラ</h2><button id="refreshCameras" type="button">再検出</button></div><p id="cameraMessage" role="status">カメラを検出しています…</p></section>
+<section id="captureSetup" class="camera-select" hidden aria-labelledby="captureSetupTitle">
+<h2 id="captureSetupTitle">構成設定</h2><p class="setup-help">カメラ未接続でも保存できます。未接続のカメラIDも直接入力できます。実機への適用結果は接続後に確認します。</p>
+<div class="setup-grid">
+<label id="singleRoleLabel">このPCの役割<select id="captureRole"><option value="master">Master</option><option value="slave">Slave</option></select></label>
+<label id="masterUnitLabel">Masterにする側<select id="masterUnit"><option value="a">A</option><option value="b">B</option></select></label>
+</div><p id="roleHelp" class="setup-help"></p>
+<div class="assignment-grid">
+<fieldset><legend id="unitATitle">A</legend><label>EVSのID<input id="evs1" list="evsCameras" placeholder="単体構成では自動選択可" autocomplete="off"></label><label id="frame1Label">フレームカメラのID<input id="frame1" list="frameCameras" placeholder="1台だけなら自動選択可" autocomplete="off"></label></fieldset>
+<fieldset id="unitB"><legend id="unitBTitle">B</legend><label>EVSのID<input id="evs2" list="evsCameras" placeholder="EVSのIDを指定" autocomplete="off"></label><label id="frame2Label">フレームカメラのID<input id="frame2" list="frameCameras" placeholder="フレームカメラのIDを指定" autocomplete="off"></label></fieldset>
+</div><datalist id="evsCameras"></datalist><datalist id="frameCameras"></datalist>
+<label class="check-label"><input id="evsClockSync" type="checkbox">EVSの時計同期を使う（EVS間のSync配線が必要）</label>
+<p class="setup-help">Master EVSのSync Out → Slave EVSのSync Inへ接続し、両側で有効にしてください。Slaveを先に、Masterを後に起動します。各EVSのTrigger Inには、その組のフレームカメラのLine0を接続します。時計同期OFFではEVSの時計は独立します。設定の適用は物理的な同期成立の証明ではありません。</p>
+<div id="bothviewFields" hidden><h2>BothViewの信号設定</h2><div class="setup-grid">
+<label>撮像ライン<select id="bothviewFrameLine"><option>Line1</option><option>Line2</option><option>Line3</option></select></label>
+<label>撮像エッジ<select id="bothviewFrameEdge"><option value="RisingEdge">立上り</option><option value="FallingEdge">立下り</option></select></label>
+<label>録画ON/OFFライン<select id="bothviewRecordLine"><option>Line1</option><option selected>Line2</option><option>Line3</option></select></label>
+<label>録画ONの信号<select id="bothviewRecordHigh"><option value="false">Low（既存BothViewと同じ）</option><option value="true">High</option></select></label>
+<label>Masterの準備待ち時間（ms）<input id="bothviewDelay" type="number" min="200" max="10000" step="100" value="2000"></label>
+</div><p class="setup-help">BothView間の標準配線：Master Line1 → Slave Line1（撮像）、Master Line2 → Slave Line2（録画ON/OFF）。各組のLine0 → 対応するEVS Trigger Inも使用します。EVSのSync配線とは別です。</p></div>
+<div class="setup-actions"><button id="saveCaptureSettings" type="button">設定を保存</button><button id="launchCapture" class="mode-card" type="button">この構成で起動</button><button id="cancelCapture" type="button">閉じる</button></div><p id="captureSetupMessage" class="message" role="status"></p>
+</section>
+<section><h2>保存データを確認</h2><div class="mode-grid">
+<button class="mode-card review" data-mode="review_evs_single"><b>EVS×1</b><span>単独イベント再生</span></button>
+<button class="mode-card review" data-mode="review_evs_dual"><b>EVS–EVS</b><span>2台のイベントを並列再生</span></button>
+<button class="mode-card review" data-mode="review_both"><b>BothView×1</b><span>フレームとEVSのオーバーレイ再生</span></button>
+<button class="mode-card review" data-mode="review_both_evs"><b>BothView–EVS</b><span>BothViewと追加EVSの再生</span></button>
+<button class="mode-card review" data-mode="review_both_dual"><b>BothView–BothView</b><span>A・Bの保存データをそれぞれ確認</span></button>
+</div></section><p id="launchMessage" class="message" role="status"></p>
+</main><script src="static/modeSelector.js"></script><p style="text-align:center;padding:16px"><a href="/syncComparison.html" target="_blank" rel="noopener" style="color:#85c9ff">Master・Slaveの同期検証を開く</a></p>
+</body></html>

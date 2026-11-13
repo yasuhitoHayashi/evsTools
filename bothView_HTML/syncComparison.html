@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Master・Slave 同期検証</title><link rel="stylesheet" href="static/syncComparison.css"></head>
+<body><header><div><h1>Master・Slave 同期検証</h1><p>両側のEVSに記録された露光開始信号を比較</p></div><a href="/">構成選択へ</a></header><main>
+<section><h2>比較する記録</h2><p>録画を停止し、両PCのセッションフォルダーをこのPCから読める場所に用意してください。各フォルダーには <code>frame</code> と <code>evs</code> が必要です。元の記録は変更しません。</p>
+<form id="compareForm"><div class="sources">
+<fieldset><legend>Master</legend><label>セッションフォルダー<input id="masterPath" required placeholder="C:\\evsTools\\records\\master-session"></label><button type="button" data-browse="master">フォルダーを選ぶ</button><div class="row"><label>EVS接続区間（epoch）<input id="masterEpoch" type="number" min="0" placeholder="自動：最初の接続区間"></label><label>基準信号の番号（1から）<input id="masterAnchor" type="number" min="1" value="1" required></label></div></fieldset>
+<fieldset><legend>Slave</legend><label>セッションフォルダー<input id="slavePath" required placeholder="C:\\evsTools\\records\\slave-session"></label><button type="button" data-browse="slave">フォルダーを選ぶ</button><div class="row"><label>EVS接続区間（epoch）<input id="slaveEpoch" type="number" min="0" placeholder="自動：最初の接続区間"></label><label>基準信号の番号（1から）<input id="slaveAnchor" type="number" min="1" value="1" required></label></div></fieldset></div>
+<p>手動で照合する場合は、両側の基準信号に同じ露光に対応する番号を指定してください。番号は指定epoch・チャンネルの露光開始信号だけを数えた順番です。録画開始が異なる場合、先頭同士が同じ信号とは限りません。</p>
+<label class="check"><input id="sharedClock" type="checkbox">EVS間のSync配線・Master／Slave設定を確認済みで、共通時計の時刻差を比較する</label>
+<label class="check"><input id="autoAlign" type="checkbox" checked disabled>共通時計の露光時刻から自動で合わせる（基準信号の番号指定は不要）</label>
+<p>自動照合では時刻のオフセットを補正しません。許容差内で一意に近い信号だけを対応させます。等周期信号の整数周期ずれや、物理的な時計同期の成立を独立に証明する機能ではありません。</p>
+<p>未チェックでは、基準信号の時刻差を差し引いた相対比較を行います。共通時計の自動照合では、最初の対応信号を自動で選びます。</p>
+<label>信号照合の許容差（µs）<input id="tolerance" type="number" min="0.001" step="any" placeholder="自動：基準周期の20%と3000µsの小さい方"></label>
+<div class="actions"><button id="compareButton" type="submit">記録を比較する</button><span id="message" role="status" aria-live="polite"></span></div></form></section>
+<section id="results" hidden><div class="row"><h2 id="resultTitle">比較結果</h2><button id="downloadJson">レポートJSONを保存</button><button id="downloadCsv">対応信号CSVを保存</button></div><p id="basis"></p><div id="metrics" class="metrics"></div>
+<h3>時刻差の推移</h3><p>横軸：Master基準信号からの時間（秒） ／ 縦軸：Slave − Master（µs）。相対比較では基準信号の差を除去。</p><canvas id="chart" width="1100" height="310" aria-label="露光信号の時刻差の推移"></canvas><p id="chartMeta"></p>
+<h3>未対応信号と保存の欠落</h3><div class="scroll"><table><thead><tr><th>記録</th><th>露光信号数</th><th>内部の未対応</th><th>比較範囲外の未対応</th><th>フレームID欠番</th><th>不完全Frame</th><th>キュー欠落</th><th>保存失敗</th></tr></thead><tbody id="audit"></tbody></table></div><p>内部の未対応は欠落・余分な信号・照合ずれの候補です。比較範囲外は録画開始・終了の違いも含みます。フレーム保存の値は選択epochだけでなく、記録全体の監査です。「—」は監査情報なし。</p>
+<details><summary>未対応信号の詳細</summary><pre id="unmatched"></pre></details><h3>判定の前提</h3><ul id="warnings"></ul></section>
+</main><script src="static/syncComparison.js"></script></body></html>
