@@ -1,6 +1,11 @@
 # GitHubへの引き渡し
 
-このリポジトリはローカルで初回コミットまで準備します。GitHubのリポジトリ作成、remote設定、pushはまだ実行していません。
+2026-11-13に `yasuhitoHayashi/evsTools` をPrivateで作成し、ローカルのmainを送信しました。
+
+リポジトリ: https://github.com/yasuhitoHayashi/evsTools
+配布先: https://github.com/yasuhitoHayashi/evsTools/releases
+
+以下は、別の送信先へ移す場合や、今後の更新時の手順です。
 
 ## 送信前に決めること
 

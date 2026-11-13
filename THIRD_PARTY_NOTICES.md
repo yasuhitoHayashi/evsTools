@@ -13,4 +13,4 @@
 | MinGit / Git、vcpkg、pkgconf、Python wheels | 配布アセット内の元のLICENSE・COPYING・METADATAおよびソースアーカイブの表示を維持。固定ファイルのハッシュは `windows/vendor/artifacts.json`、各lock、`distribution-assets.json` を参照。 |
 | micromambaとconda-forge依存物 | Macの専用環境に使用。配布アセット内のmicromambaパッケージのライセンス表示と、取得した各パッケージの表示を維持。固定依存は `environment/openeb-osx-arm64.lock.txt`。 |
 
-GitHubへの送信・公開、配布ZIPの添付は、このローカル整理とは別の操作です。現時点では送信先も公開範囲も設定していません。公開範囲を広げるときは、上記メーカー提供部分と配布アセットの扱いを確認してください。
+現在の配布先はREADMEに記載した非公開GitHubリポジトリです。公開範囲を広げるときは、上記メーカー提供部分と配布アセットの扱いを確認してください。

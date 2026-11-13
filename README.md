@@ -1,5 +1,7 @@
 # evsTools
 
+[GitHubリポジトリ（非公開）](https://github.com/yasuhitoHayashi/evsTools) · [配布用ZIP / Releases](https://github.com/yasuhitoHayashi/evsTools/releases)
+
 EVS（イベントカメラ）とAllied Visionのフレームカメラを使う、撮影・録画・再生・同期検証用のローカルアプリです。macOS Apple SiliconとWindows 11 x64向けの起動・環境構築手順を備えています。
 
 ## できること
