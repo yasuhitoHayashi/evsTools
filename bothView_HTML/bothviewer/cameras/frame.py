@@ -15,6 +15,8 @@ import time
 from datetime import datetime, timezone
 
 import cv2
+from bothviewer.core.image_storage import MODES, compact_recording_images
+from bothviewer.core.image_compression import compress_recording_images
 from bothviewer.core import geometry
 from bothviewer.core.config import (
     create_session_directory, load_config, normalize_save_settings,
@@ -1486,6 +1488,9 @@ class FrameStreamer:
             if os.path.exists(events_path) or os.path.exists(results_path):
                 raise ValueError("同じsession_idのフレーム記録が既に存在します。")
 
+            self.recording_image_storage = load_config().get("recording", {}).get("imageStorage", "lossless")
+            if self.recording_image_storage not in MODES:
+                raise ValueError("画像保存モードが不正です。")
             save_config_snapshot(load_config(), session_root, prefix="frame_config")
             camera_settings = self.cam_thread.read_camera_settings()
             camera_settings["synchronization"] = load_config().get("synchronization", {})
@@ -1494,6 +1499,7 @@ class FrameStreamer:
             camera_settings["external_trigger"] = self.cam_thread.trigger_configuration()
             camera_settings["recording_roi"] = dict(self.cam_thread.roi_configuration)
             camera_settings["preview"] = self.preview.status()
+            camera_settings["image_storage"] = self.recording_image_storage
             with open(os.path.join(frame_path, "camera_settings.json"),
                       "w", encoding="utf-8") as settings_file:
                 json.dump(camera_settings, settings_file, ensure_ascii=False, indent=2)
@@ -1560,6 +1566,7 @@ class FrameStreamer:
             recording_folder = self.recording_folder
             summary_values = {
                 "session_id": self.recording_session_id,
+                "image_storage": getattr(self, "recording_image_storage", "lossless"),
                 "started_utc_ns": self.recording_started_utc_ns,
                 "capture_duration_monotonic_seconds": max(0.0, (time.monotonic_ns() - self.recording_started_monotonic_ns) / 1e9) if getattr(self, "recording_started_monotonic_ns", None) else (capture_stopped_ns - self.recording_started_utc_ns) / 1e9,
                 "capture_stopped_utc_ns": capture_stopped_ns,
@@ -1618,6 +1625,16 @@ class FrameStreamer:
                 "pixel_storage": "lossless uncompressed 8-bit Bayer PGM (P5)",
                 **performance,
             }
+            if summary_values.get("image_storage", "lossless") != "lossless":
+                summary["post_compression"] = compact_recording_images(
+                    recording_folder, summary_values["image_storage"])
+                summary["pixel_storage"] = "lossy resized color JPEG; original PGM retained on conversion error"
+            elif config_data.get("recording", {}).get("postCompression", True):
+                print("Frame画像の可逆圧縮開始:", recording_folder)
+                summary["post_compression"] = compress_recording_images(
+                    os.path.join(recording_folder, "images"))
+                summary["pixel_storage"] = "lossless 8-bit Bayer PGM; verified gzip where smaller"
+            summary["finalized_utc_ns"] = time.time_ns()
             with open(os.path.join(recording_folder, "frame_summary.json"),
                       "w", encoding="utf-8") as summary_file:
                 json.dump(summary, summary_file, ensure_ascii=False, indent=2)

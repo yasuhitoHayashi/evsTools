@@ -61,7 +61,7 @@ Camera access also requires the vendor SDKs for your hardware:
 - Prophesee OpenEB / Metavision SDK (event camera)
 - Allied Vision Vimba X Python API (`vmbpy`) (frame camera)
 
-Install and verify those SDKs using the manufacturers' instructions before launching bothViewer. Frame-camera recordings are stored as uncompressed lossless 8-bit Bayer PGM (P5) files; FFmpeg is not required. PGM removes the per-frame PNG compression bottleneck and can be read with `cv2.imread(path, cv2.IMREAD_UNCHANGED)`.
+Install and verify those SDKs using the manufacturers' instructions before launching bothViewer. Frame-camera recordings are captured as uncompressed lossless 8-bit Bayer PGM (P5) files and compressed losslessly after recording; FFmpeg is not required. PGM removes the per-frame PNG compression bottleneck during capture. Uncompressed files can be read with `cv2.imread(path, cv2.IMREAD_UNCHANGED)`; gzip-compressed files must first be decompressed (see below).
 
 On macOS, Vimba X installs its matching VmbPy wheel separately. Install that wheel into the same environment used to launch bothViewer. A typical installation is:
 
@@ -119,7 +119,7 @@ By default, `launcher.py` creates a `records` directory beside `bothViewer.html`
 
 Each recording creates one timestamped session directory shared by both cameras:
 
-- `frame/images/*.pgm`: uncompressed lossless 8-bit Bayer frames with UTC time, sequence, and camera frame ID in each filename
+- `frame/images/*.pgm` or `*.pgm.gz`: lossless 8-bit Bayer frames with UTC time, sequence, and camera frame ID in each filename
 - `frame/frame_events.csv`: every camera callback, including incomplete frames, frame-ID gaps, and queue results
 - `frame/saved_frames.csv`: actual disk-write result and latency for every image
 - `frame/camera_settings.json`: camera settings read back at recording start
@@ -234,3 +234,57 @@ You can further reduce CPU usage by lowering the display scale factor. Pass
 ## License
 
 This project is licensed under the [Apache License 2.0](LICENSE).
+
+### Lossless compression after recording
+
+After the frame writer drains, frames are automatically compressed individually as
+`frame/images/*.pgm.gz` (gzip level 6). Resolution, Bayer phase and every pixel value
+are preserved. Each restored PGM is checked against the original using its byte
+count and SHA-256 before the smaller compressed copy replaces the original.
+Incompressible frames and frames with compression errors retain their original PGM.
+The recording remains in the finalizing state until compression ends; wait for this
+state to clear before closing the app or starting another recording.
+
+The saved-data catalog, previews and synchronized playback support mixed PGM and
+PGM.gz sessions. Original audit CSV filenames and capture-time byte counts remain
+unchanged; readers resolve `.pgm` references to `.pgm.gz` automatically. Actual
+stored size is shown by the catalog; compression results and errors are recorded in
+`frame/frame_summary.json` under `post_compression`. This applies to new recordings;
+existing sessions are not automatically modified. Set `recording.postCompression:
+false` in config.yaml to disable it. No extra Python package is required.
+
+External analysis can restore the exact original PGM with Python's `gzip` module
+or any gzip decompressor. For example: `gzip.open(path, "rb").read()` returns the
+original PGM bytes (including its header); use `cv2.imdecode` to read the pixels.
+
+### Compact image storage and playback folders
+
+In **保存設定 → 画像の保存方法**, choose lossless storage (the default),
+compact JPEG with half width/height (one quarter as many pixels), or compact JPEG
+with quarter width/height (one sixteenth as many pixels). Apply before recording.
+The selection is saved as `recording.imageStorage` (`lossless`, `compact_half`, or
+`compact_quarter`) and captured in each recording's metadata.
+
+Compact mode first records full-resolution Bayer PGM during acquisition, then
+converts it to color, resizes with area interpolation and saves JPEG quality 90
+when recording stops. Thus capture-time disk requirements are unchanged. A JPEG
+must be written, flushed and successfully decoded at the expected dimensions
+before its original PGM is removed. This mode is intentionally lossy: the original
+resolution and pixel values cannot be recovered. Conversion failures leave the
+original PGM in place; the viewer supports mixed PGM, PGM.gz and JPEG recordings.
+Original audit filenames still resolve correctly, including in MP4 exports.
+
+In **保存データ → 再生するフォルダー**, enter either the directory containing
+sessions or one session directory, and press **フォルダーを開く**. This selection
+is independent of the acquisition save directory and applies to previews, replay,
+timing analysis and video exports. It lasts until the review/camera service is
+restarted. Finish or cancel an active video export before switching directories.
+
+During replay choose **フレーム＋イベント重ね合わせ** or **フレームのみ**.
+For MP4 export, the **映像** selector now offers **重ね合わせ** as well as frame
+only and side by side. Overlay exports use the replay controls' EVS opacity,
+palette and integration window; neutral event background is transparent.
+No additional spatial calibration is inferred: the existing EVS-matching frame
+ROI and event orientation are used. Timestamp alignment remains estimated where
+the original session did not verify synchronization. Exports contain the primary
+BothView pair; an additional EVS is still displayed separately.

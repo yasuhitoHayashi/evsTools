@@ -132,6 +132,9 @@ Licensed under the Apache License, Version 2.0.
           <div class="field"><label for="save_filename">ファイル名の識別子</label><input id="save_filename" type="text" placeholder="例: sample-01" autocomplete="off"></div>
           <p class="help">日時の後ろに識別子を付けて保存します。</p>
           <button class="btn btn-primary btn-block" type="button" data-action="updateSave">保存設定を反映</button>
+          <div class="field"><label for="imageStorage">画像の保存方法</label><select id="imageStorage"><option value="lossless">原画素を維持・可逆圧縮</option><option value="compact_half">軽量JPEG・縦横1/2（画素数1/4）</option><option value="compact_quarter">軽量JPEG・縦横1/4（画素数1/16）</option></select></div>
+          <p class="help">軽量JPEGは録画終了後に縮小します。元の解像度・画素値には戻せません。</p>
+          <button class="btn btn-block" type="button" data-action="setImageStorage">画像の保存方法を反映</button>
         </div>
       </details>
 
@@ -254,6 +257,7 @@ Licensed under the Apache License, Version 2.0.
         <span id="recordingRootMeta" class="session-root">保存先を取得中…</span>
         <button id="refreshRecordingsButton" class="btn" type="button">更新</button>
       </div>
+      <div class="session-search"><label for="playbackDirectory">再生するフォルダー</label><input id="playbackDirectory" type="text" placeholder="記録の親フォルダー、またはセッションフォルダー"><button id="applyPlaybackDirectory" class="btn" type="button">フォルダーを開く</button><p class="help">録画の保存先は変更しません。</p></div>
       <div class="session-search"><input id="recordingSearch" type="search" placeholder="識別子・日付で絞り込み"></div>
       <div id="recordingList" class="session-list"><div class="session-list-empty">読み込み中…</div></div>
     </aside>
@@ -306,6 +310,7 @@ Licensed under the Apache License, Version 2.0.
                 <select id="playbackWindow" aria-label="EVS積算時間"><option value="10000">EVS 10 ms</option><option value="33000" selected>EVS 33 ms</option><option value="100000">EVS 100 ms</option></select>
                 <select id="playbackEvsLoad" aria-label="EVS描画負荷"><option value="light">EVS 軽量</option><option value="standard" selected>EVS 標準</option><option value="dense">EVS 高密度</option><option value="all">EVS 全描画</option></select>
                 <select id="playbackPalette" aria-label="EVS配色"><option value="mono" selected>負 黒 / 正 白</option><option value="magenta_cyan">負 シアン / 正 マゼンタ</option></select>
+                <select id="playbackDisplay" aria-label="再生表示"><option value="overlay">フレーム＋イベント重ね合わせ</option><option value="frame">フレームのみ</option></select>
                 <label class="overlay-opacity">EVS濃さ<input id="playbackOpacity" type="range" min="0.1" max="1" value="0.82" step="0.05"></label>
               </div>
               <div id="playbackFrameMeta" class="playback-frame-meta">—</div>
@@ -316,7 +321,7 @@ Licensed under the Apache License, Version 2.0.
           <div class="data-section-heading"><h2>動画を書き出す</h2><span>MP4 · BothView 1組</span></div>
           <p class="extra-evs-note">保存した画像から動画を作ります。元の画像・RAWはそのまま残ります。</p>
           <div class="export-options">
-            <label>映像<select id="exportLayout"><option value="frame">BothViewのフレームのみ</option><option id="exportSideOption" value="side_by_side">BothViewのフレーム＋EVS（横並び）</option></select></label>
+            <label>映像<select id="exportLayout"><option value="frame">BothViewのフレームのみ</option><option id="exportOverlayOption" value="overlay">BothViewのフレーム＋EVS（重ね合わせ）</option><option id="exportSideOption" value="side_by_side">BothViewのフレーム＋EVS（横並び）</option></select></label>
             <label>画質<select id="exportQuality"><option value="compact">軽量 · 幅960まで</option><option value="standard" selected>標準 · 幅1280まで</option><option value="detail">高画質 · 幅1920まで</option></select></label>
             <label>保存速度<select id="exportSpeed"><option value="0.1">0.1× · 10倍スロー</option><option value="0.25">0.25× · 4倍スロー</option><option value="0.5">0.5× · 2倍スロー</option><option value="1" selected>1× · 実時間</option><option value="2">2× · 早送り</option><option value="4">4× · 早送り</option></select></label>
             <label>開始（秒）<input id="exportStart" type="number" min="0" step="0.001" value="0"></label>

@@ -49,6 +49,8 @@ preview:
   autoDegrade: true
   preset: record_priority
 recording:
+  imageStorage: lossless
+  postCompression: true
   save_location: auto
   file_prefix: ''
 synchronization:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import gzip
 from collections import OrderedDict
 from functools import lru_cache
 import json
@@ -15,11 +16,12 @@ from datetime import datetime, timezone
 import cv2
 import numpy as np
 
+from bothviewer.core.image_compression import stored_image_path
 from bothviewer.core.synchronization import load_or_rebuild_synchronization, trigger_host_estimates
 
 
 SESSION_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
-IMAGE_PATTERN = re.compile(r"^[A-Za-z0-9_.-]+\.pgm$")
+IMAGE_PATTERN = re.compile(r"^[A-Za-z0-9_.-]+\.(?:pgm(?:\.gz)?|jpg)$")
 EVS_ROLES = ("evs", "evs_a", "evs_b")
 _RAW_STATE_LOCK = threading.Lock()
 _RAW_STATES = OrderedDict()
@@ -186,7 +188,7 @@ def session_detail(save_location, session_id, preview_limit=4):
     image_names.sort()
     preview_names = image_names[:max(0, min(int(preview_limit), 12))]
     files = [{
-        "path": "frame/images/*.pgm",
+        "path": "frame/images/*.{pgm,pgm.gz,jpg}",
         "count": len(image_names),
         "size_bytes": image_bytes,
     }]
@@ -233,10 +235,19 @@ def read_frame_bgr(save_location, session_id, filename):
     session_path = _safe_session_path(save_location, session_id)
     if not isinstance(filename, str) or not IMAGE_PATTERN.fullmatch(filename):
         raise ValueError("画像名が不正です。")
-    image_path = os.path.join(session_path, "frame", "images", filename)
+    image_path = stored_image_path(os.path.join(session_path, "frame", "images", filename))
     if not os.path.isfile(image_path):
         raise FileNotFoundError("画像が見つかりません。")
-    image = cv2.imread(image_path, cv2.IMREAD_UNCHANGED)
+    if image_path.endswith(".jpg"):
+        image = cv2.imread(image_path, cv2.IMREAD_COLOR)
+        if image is None:
+            raise ValueError("JPEGを読み込めません。")
+        return image
+    if image_path.endswith(".gz"):
+        with gzip.open(image_path, "rb") as source:
+            image = cv2.imdecode(np.frombuffer(source.read(), dtype=np.uint8), cv2.IMREAD_UNCHANGED)
+    else:
+        image = cv2.imread(image_path, cv2.IMREAD_UNCHANGED)
     if image is None or image.ndim != 2 or image.dtype != np.uint8:
         raise ValueError("8-bit Bayer PGMを読み込めません。")
     settings = _read_json(os.path.join(session_path, "frame", "camera_settings.json"))
@@ -681,7 +692,7 @@ def playback_manifest(save_location, session_id):
             for row in csv.DictReader(source):
                 filename = row.get("filename", "")
                 if (not filename or not IMAGE_PATTERN.fullmatch(filename) or
-                        not os.path.isfile(os.path.join(images_path, filename)) or
+                        not os.path.isfile(stored_image_path(os.path.join(images_path, filename))) or
                         (saved_filenames and filename not in saved_filenames)):
                     continue
                 try:
@@ -700,7 +711,7 @@ def playback_manifest(save_location, session_id):
             filename = row.get("frame_filename", "")
             if (row.get("match_status") != "matched" or
                     not IMAGE_PATTERN.fullmatch(filename) or
-                    not os.path.isfile(os.path.join(images_path, filename))):
+                    not os.path.isfile(stored_image_path(os.path.join(images_path, filename)))):
                 continue
             try:
                 frame_rows.append({

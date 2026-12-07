@@ -106,6 +106,36 @@ class ExportTests(unittest.TestCase):
         self.assertTrue((self.images / 'frame0.pgm').exists())
         self.assertFalse(video['absolute_sync_verified'])
 
+    def test_overlay_export_uses_one_canvas_and_preserves_frame_background(self):
+        primary = self.session / 'evs/events.raw'
+        primary.parent.mkdir()
+        primary.write_bytes(b'fixture raw')
+        timeline = frame_timeline(str(self.root), 'sample')
+        manifest = {'frames': [dict(filename=f['filename'], stream_epoch=0,
+                                   raw_time_us=round(f['time'] * 1e6)) for f in timeline['frames']],
+                    'raw_files': {0: 'events.raw'}, 'sync_mode_counts': {}, 'raw_clock_alignment': {}}
+        class FakeEvents:
+            def __init__(self, path):
+                pass
+            def image(self, *args):
+                image = np.full((24, 32, 3), 128, np.uint8)
+                image[6:18, 10:22] = (255, 0, 255)
+                return image
+        with patch('bothviewer.core.video_export.playback_manifest', return_value=manifest), \
+                patch('bothviewer.core.video_export.RollingEvents', FakeEvents):
+            result = self.wait_job(self.manager.start('sample', {
+                'layout': 'overlay', 'opacity': 1, 'start_seconds': .1,
+                'end_seconds': .3, 'timestamps': False}))
+        self.assertEqual(result['state'], 'completed', result)
+        self.assertEqual(result['result']['width'], 32)
+        path = self.manager.download_path('sample', result['result']['filename'])
+        video = cv2.VideoCapture(str(path))
+        ok, image = video.read()
+        video.release()
+        self.assertTrue(ok)
+        self.assertLess(abs(int(image[2, 2, 0]) - 110), 30)
+        self.assertGreater(int(image[12, 16, 2]), int(image[12, 16, 1]) + 80)
+
     def test_bothview_plus_extra_exports_only_primary_pair(self):
         primary = self.session / 'evs/events.raw'
         extra = self.session / 'evs_b/events.raw'

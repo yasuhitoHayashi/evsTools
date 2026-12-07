@@ -9,6 +9,8 @@ import time
 
 from flask import Flask, Response, jsonify, request
 
+from bothviewer.api.playback_directory import register_playback_directory
+from bothviewer.core.image_storage import MODES
 from bothviewer.core.config import load_config, save_config
 from bothviewer.core.preview import PREVIEW_PRESETS
 from bothviewer.core.recordings import (
@@ -31,6 +33,7 @@ def create_frame_app(
     app = Flask("bothviewer.frame_api")
     app.after_request(add_cors_headers)
     register_focus_preview(app, get_streamer)
+    playback_root = register_playback_directory(app, lambda: get_streamer().save_location)
 
     @app.before_request
     def require_initialized_streamer():
@@ -69,19 +72,19 @@ def create_frame_app(
     def recordings():
         streamer = get_streamer()
         try:
-            sessions = list_sessions(streamer.save_location)
+            sessions = list_sessions(playback_root())
         except OSError as exc:
             return jsonify({"status": "error", "message": f"保存データを読めません: {exc}"}), 500
         return jsonify({
             "status": "success",
-            "save_location": streamer.save_location,
+            "save_location": playback_root(),
             "sessions": sessions,
         })
 
     @app.route("/recordings/<session_id>")
     def recording_detail(session_id):
         try:
-            detail = session_detail(get_streamer().save_location, session_id)
+            detail = session_detail(playback_root(), session_id)
         except ValueError as exc:
             return jsonify({"status": "error", "message": str(exc)}), 400
         except FileNotFoundError as exc:
@@ -93,7 +96,7 @@ def create_frame_app(
     @app.route("/recordings/<session_id>/preview/<filename>")
     def recording_preview(session_id, filename):
         try:
-            jpeg = render_preview_jpeg(get_streamer().save_location, session_id, filename)
+            jpeg = render_preview_jpeg(playback_root(), session_id, filename)
         except ValueError as exc:
             return jsonify({"status": "error", "message": str(exc)}), 400
         except FileNotFoundError as exc:
@@ -107,7 +110,7 @@ def create_frame_app(
     @app.route("/recordings/<session_id>/playback")
     def recording_playback(session_id):
         try:
-            manifest = playback_manifest(get_streamer().save_location, session_id)
+            manifest = playback_manifest(playback_root(), session_id)
         except ValueError as exc:
             return jsonify({"status": "error", "message": str(exc)}), 400
         except FileNotFoundError as exc:
@@ -120,7 +123,7 @@ def create_frame_app(
     def recording_trigger_analysis(session_id):
         try:
             analysis = trigger_timing_analysis(
-                get_streamer().save_location, session_id, request.args.get("role", "evs"))
+                playback_root(), session_id, request.args.get("role", "evs"))
         except (TypeError, ValueError) as exc:
             return jsonify({"status": "error", "message": str(exc)}), 400
         except FileNotFoundError as exc:
@@ -133,7 +136,7 @@ def create_frame_app(
     def evs_playback(session_id, role):
         try:
             manifest = evs_playback_manifest(
-                get_streamer().save_location, session_id, role,
+                playback_root(), session_id, role,
                 request.args.get("interval_us", 33_000))
             return jsonify({"status": "success", "playback": manifest})
         except FileNotFoundError as exc:
@@ -147,7 +150,7 @@ def create_frame_app(
     def evs_frame(session_id, role, epoch, center_us):
         try:
             jpeg = render_event_window_jpeg(
-                get_streamer().save_location, session_id, epoch, center_us,
+                playback_root(), session_id, epoch, center_us,
                 request.args.get("window_us", 33_000), request.args.get("width", 960),
                 role, request.args.get("palette", "mono"))
             return Response(jpeg, mimetype="image/jpeg")
@@ -162,7 +165,7 @@ def create_frame_app(
     def recording_event_window(session_id, epoch, center_us):
         try:
             jpeg = render_event_window_jpeg(
-                get_streamer().save_location, session_id, epoch, center_us,
+                playback_root(), session_id, epoch, center_us,
                 request.args.get("window_us", 33_000), request.args.get("width", 720),
                 palette=request.args.get("palette", "mono"))
         except (TypeError, ValueError) as exc:
@@ -179,7 +182,7 @@ def create_frame_app(
     def recording_event_overlay(session_id, epoch, center_us):
         try:
             png = render_event_overlay_png(
-                get_streamer().save_location, session_id, epoch, center_us,
+                playback_root(), session_id, epoch, center_us,
                 request.args.get("window_us", 33_000), request.args.get("width", 960),
                 request.args.get("max_events", 50_000),
                 palette=request.args.get("palette", "mono"))
@@ -222,6 +225,19 @@ def create_frame_app(
             "retry_active": retry_active,
             "message": "Frame接続試行を有効にしました。" if active else "Frame接続試行を休止しました。",
         })
+
+    @app.route("/set_image_storage", methods=["POST"])
+    def set_image_storage():
+        guard = reject_settings_change_while_recording()
+        if guard:
+            return guard
+        mode = (request.get_json(silent=True) or {}).get("mode")
+        if mode not in MODES:
+            return jsonify(status="error", message="画像保存モードが不正です。"), 400
+        config = load_config()
+        config.setdefault("recording", {})["imageStorage"] = mode
+        save_config(config)
+        return jsonify(status="success", image_storage=mode)
 
     @app.route("/set_save", methods=["POST"])
     def set_save():
@@ -362,6 +378,7 @@ def create_frame_app(
             "recording": bool(streamer.recording),
             "save_location": streamer.save_location,
             "save_filename": streamer.save_filename,
+            "image_storage": load_config().get("recording", {}).get("imageStorage", "lossless"),
             "recording_finalizing": bool(streamer.recording_finalizing),
             "callback_count": camera.callback_count,
             "frame_count": camera.frame_count,

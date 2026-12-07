@@ -435,6 +435,11 @@ class RecordingAuditTests(unittest.TestCase):
                 roi_configuration={"mode": "camera_hardware_roi", "width": 1800,
                                    "height": 1012, "offset_x": 68, "offset_y": 102})
 
+            os.makedirs(os.path.join(root, "images"))
+            original_pgm = b"P5\n64 64\n255\n" + bytes(4096)
+            image_path = os.path.join(root, "images", "frame.pgm")
+            with open(image_path, "wb") as image_file:
+                image_file.write(original_pgm)
             self.assertTrue(streamer.stop_recording(wait_for_writer=False))
             self.assertFalse(streamer.recording)
             self.assertTrue(streamer.recording_finalizing)
@@ -445,6 +450,9 @@ class RecordingAuditTests(unittest.TestCase):
                 summary = json.load(file)
             self.assertLess(summary["duration_seconds"], 1.5)
             self.assertIn("writer_drain_seconds", summary)
+            self.assertEqual(summary["post_compression"]["compressed_frames"], 1)
+            self.assertTrue(os.path.isfile(image_path + ".gz"))
+            self.assertFalse(os.path.exists(image_path))
             self.assertIn("PGM", summary["pixel_storage"])
 
     def test_synchronization_uses_actual_write_results_and_frame_id_gaps(self):

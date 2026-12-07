@@ -19,6 +19,7 @@ import uuid
 import cv2
 import numpy as np
 
+from bothviewer.core.image_compression import stored_image_path
 from bothviewer.core.recordings import (
     IMAGE_PATTERN, RAW_READER_MAX_EVENTS, _read_json, _safe_session_path,
     playback_manifest, read_frame_bgr,
@@ -76,7 +77,7 @@ def frame_timeline(save_location, session_id):
         for row in csv.DictReader(source):
             name = row.get("filename", "")
             if (not IMAGE_PATTERN.fullmatch(name) or (saved is not None and name not in saved)
-                    or not os.path.isfile(contained_path(root, "frame", "images", name))):
+                    or not os.path.isfile(stored_image_path(contained_path(root, "frame", "images", name)))):
                 continue
             try:
                 frames.append({"filename": name, "sequence": int(row["sequence"]),
@@ -123,7 +124,7 @@ def validate_options(payload, duration):
         raise ValueError("書き出し設定が不正です。")
     options = {}
     for key, allowed, default in (
-        ("layout", ("frame", "side_by_side"), "frame"),
+        ("layout", ("frame", "side_by_side", "overlay"), "frame"),
         ("quality", tuple(PRESETS), "standard"),
         ("palette", ("mono", "magenta_cyan"), "mono"),
         ("fps", (15, 30, 60), 30),
@@ -147,6 +148,12 @@ def validate_options(payload, duration):
         options["end_seconds"] = duration
     if not 0 <= options["start_seconds"] < options["end_seconds"] <= duration:
         raise ValueError("開始 < 終了となるように、記録の範囲内で指定してください。")
+    try:
+        options["opacity"] = float(payload.get("opacity", 0.82))
+    except (TypeError, ValueError):
+        raise ValueError("EVSの濃さが不正です。") from None
+    if not math.isfinite(options["opacity"]) or not 0 <= options["opacity"] <= 1:
+        raise ValueError("EVSの濃さは0〜1で指定してください。")
     options["timestamps"] = payload.get("timestamps", True)
     if not isinstance(options["timestamps"], bool):
         raise ValueError("時刻表示の設定が不正です。")
@@ -258,6 +265,21 @@ def fit_image(image, width, height):
     return canvas
 
 
+def overlay_events(frame, events, opacity):
+    """Blend event pixels only; neutral 128 background remains transparent."""
+    height, width = frame.shape[:2]
+    factor = min(width / events.shape[1], height / events.shape[0])
+    size = (max(1, round(events.shape[1] * factor)), max(1, round(events.shape[0] * factor)))
+    resized = cv2.resize(events, size, interpolation=cv2.INTER_NEAREST)
+    canvas = np.full_like(frame, 128)
+    x, y = (width - size[0]) // 2, (height - size[1]) // 2
+    canvas[y:y + size[1], x:x + size[0]] = resized
+    mask = np.any(canvas != 128, axis=2)
+    output = frame.copy()
+    output[mask] = np.rint(frame[mask] * (1 - opacity) + canvas[mask] * opacity).astype(np.uint8)
+    return output
+
+
 def caption(image, text, y=25):
     cv2.putText(image, text, (12, y), cv2.FONT_HERSHEY_SIMPLEX, .5, (0, 0, 0), 3, cv2.LINE_AA)
     cv2.putText(image, text, (12, y), cv2.FONT_HERSHEY_SIMPLEX, .5, (255, 255, 255), 1, cv2.LINE_AA)
@@ -287,7 +309,7 @@ class VideoExportManager:
     def start(self, session_id, payload):
         info = source_info(self.save_location, session_id)
         options = validate_options(payload, info["duration_seconds"])
-        if options["layout"] == "side_by_side" and not info["has_events"]:
+        if options["layout"] in ("side_by_side", "overlay") and not info["has_events"]:
             raise ValueError("BothView側のEVS RAWがありません。フレームのみを選んでください。")
         with self.lock:
             if any(job["state"] in ACTIVE_STATES for job in self.jobs.values()):
@@ -332,10 +354,10 @@ class VideoExportManager:
             metadata_partial = output + ".json.part"
             timeline = frame_timeline(self.save_location, session_id)
             frames, times = timeline["frames"], timeline["times"]
-            manifest = playback_manifest(self.save_location, session_id) if options["layout"] == "side_by_side" else None
+            manifest = playback_manifest(self.save_location, session_id) if options["layout"] in ("side_by_side", "overlay") else None
             anchors = {f["filename"]: f for f in manifest["frames"]} if manifest else {}
             width, height = video_geometry(timeline["width"], timeline["height"], options["layout"], options["quality"])
-            tile_width = width // 2 if manifest else width
+            tile_width = width // 2 if options["layout"] == "side_by_side" else width
             preset = PRESETS[options["quality"]]
             args = [ffmpeg_path(), "-hide_banner", "-loglevel", "error", "-nostdin", "-n",
                     "-f", "rawvideo", "-pixel_format", "bgr24", "-video_size", f"{width}x{height}",
@@ -370,10 +392,14 @@ class VideoExportManager:
                                 raw_name = manifest["raw_files"].get(epoch)
                                 reader = RollingEvents(contained_path(root, "evs", raw_name))
                                 reader_epoch = epoch
-                            event_image = fit_image(reader.image(center, options["window_us"], options["palette"]), tile_width, height)
-                            if options["timestamps"]:
+                            event_pixels = reader.image(center, options["window_us"], options["palette"])
+                            event_image = fit_image(event_pixels, tile_width, height)
+                            if options["timestamps"] and options["layout"] == "side_by_side":
                                 caption(event_image, f"EVENT  {options['window_us'] / 1000:g} ms")
-                        image = np.concatenate((image, event_image), axis=1)
+                        if options["layout"] == "side_by_side":
+                            image = np.concatenate((image, event_image), axis=1)
+                        elif position is not None:
+                            image = overlay_events(image, event_pixels, options["opacity"])
                     if options["timestamps"]:
                         caption(image, f"FRAME  t={timestamp:.3f}s  {options['speed']:g}x")
                         if manifest:

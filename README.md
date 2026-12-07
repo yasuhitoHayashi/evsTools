@@ -7,7 +7,7 @@ EVS（イベントカメラ）とAllied Visionのフレームカメラを使う�
 ## できること
 
 - EVS×1、EVS–EVS、BothView×1、BothView–EVS、BothView–BothViewの5構成。
-- EVS RAW、フレームの非圧縮Bayer画像、露光トリガーと保存監査の記録。
+- EVS RAW、フレームのBayer画像（録画後に検証付き可逆圧縮）、露光トリガーと保存監査の記録。
 - BothView Master／Slaveのフレーム撮像同期と、録画開始・終了の連動。
 - EVS MasterのSync OutからSlaveのSync Inへクロックを供給するSDK設定。
 - 各フレームカメラの露光信号を、その組のEVSに記録。

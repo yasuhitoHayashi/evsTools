@@ -9,6 +9,7 @@ import uuid
 from flask import Flask, Response, jsonify, request
 
 from bothviewer.api.common import add_cors_headers
+from bothviewer.api.playback_directory import register_playback_directory
 from bothviewer.api.exports import register_video_exports
 from bothviewer.core.recordings import (
     evs_playback_manifest, inspect_raw_file, list_sessions, playback_manifest,
@@ -53,7 +54,8 @@ def _choose_raw_file():
 def create_data_app(save_location):
     app = Flask("bothviewer.data_api")
     app.after_request(add_cors_headers)
-    register_video_exports(app, save_location)
+    playback_root = register_playback_directory(app, save_location)
+    register_video_exports(app, playback_root)
     raw_sources = {}
     raw_sources_lock = threading.Lock()
 
@@ -94,28 +96,28 @@ def create_data_app(save_location):
     @app.route("/recordings")
     def recordings():
         return jsonify({
-            "status": "success", "save_location": save_location,
-            "sessions": list_sessions(save_location),
+            "status": "success", "save_location": playback_root(),
+            "sessions": list_sessions(playback_root()),
         })
 
     @app.route("/recordings/<session_id>")
     def detail(session_id):
         try:
-            return jsonify({"status": "success", "session": session_detail(save_location, session_id)})
+            return jsonify({"status": "success", "session": session_detail(playback_root(), session_id)})
         except Exception as exc:
             return error_response(exc)
 
     @app.route("/recordings/<session_id>/preview/<filename>")
     def preview(session_id, filename):
         try:
-            return Response(render_preview_jpeg(save_location, session_id, filename), mimetype="image/jpeg")
+            return Response(render_preview_jpeg(playback_root(), session_id, filename), mimetype="image/jpeg")
         except Exception as exc:
             return error_response(exc)
 
     @app.route("/recordings/<session_id>/playback")
     def both_playback(session_id):
         try:
-            return jsonify({"status": "success", "playback": playback_manifest(save_location, session_id)})
+            return jsonify({"status": "success", "playback": playback_manifest(playback_root(), session_id)})
         except Exception as exc:
             return error_response(exc)
 
@@ -123,7 +125,7 @@ def create_data_app(save_location):
     def evs_playback(session_id, role):
         try:
             manifest = evs_playback_manifest(
-                save_location, session_id, role, request.args.get("interval_us", 33_000))
+                playback_root(), session_id, role, request.args.get("interval_us", 33_000))
             return jsonify({"status": "success", "playback": manifest})
         except Exception as exc:
             return error_response(exc)
@@ -132,7 +134,7 @@ def create_data_app(save_location):
     def trigger_analysis(session_id):
         try:
             analysis = trigger_timing_analysis(
-                save_location, session_id, request.args.get("role", "evs"))
+                playback_root(), session_id, request.args.get("role", "evs"))
             return jsonify({"status": "success", "analysis": analysis})
         except Exception as exc:
             return error_response(exc)
@@ -141,7 +143,7 @@ def create_data_app(save_location):
     def evs_frame(session_id, role, epoch, center_us):
         try:
             jpeg = render_event_window_jpeg(
-                save_location, session_id, epoch, center_us,
+                playback_root(), session_id, epoch, center_us,
                 request.args.get("window_us", 33_000), request.args.get("width", 960), role,
                 request.args.get("palette", "mono"))
             return Response(jpeg, mimetype="image/jpeg")
@@ -186,7 +188,7 @@ def create_data_app(save_location):
     def legacy_event_overlay(session_id, epoch, center_us):
         try:
             png = render_event_overlay_png(
-                save_location, session_id, epoch, center_us,
+                playback_root(), session_id, epoch, center_us,
                 request.args.get("window_us", 33_000), request.args.get("width", 960),
                 request.args.get("max_events", 50_000), "evs",
                 request.args.get("palette", "mono"))

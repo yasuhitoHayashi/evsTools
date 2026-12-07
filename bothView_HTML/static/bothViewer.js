@@ -18,7 +18,9 @@ let recording = false;
 let stoppingRecording = false;
 let activeSessionId = null;
 let saveLocationInitialized = false;
+let imageStorageInitialized = false;
 let triggerOptionsLoaded = false;
+let playbackDirectoryChanged = false;
 let previousFrameOnline = false;
 let previousEvsOnline = false;
 let previousAutoFallbackCount = 0;
@@ -101,7 +103,7 @@ function recordsDirectoryBesideHtml() {
 async function initializeSaveLocation() {
   $('save_location').value = recordsDirectoryBesideHtml();
   try {
-    const data = await requestJson(`${API.frame}/recordings`);
+    const data = await requestJson(`${API.frame}/status`);
     applyInitialSaveLocation(data);
   } catch { /* サーバー起動直後はHTML位置から求めた既定値を使う */ }
 }
@@ -111,6 +113,7 @@ function applyInitialSaveLocation(data) {
     $('save_location').value = data.save_location;
     saveLocationInitialized = true;
   }
+  if (!imageStorageInitialized && data.image_storage) { $('imageStorage').value = data.image_storage; imageStorageInitialized = true; }
 }
 
 function formatBytes(bytes) {
@@ -275,10 +278,11 @@ function renderRecordingList() {
   }
 }
 
-async function loadRecordings() {
+async function loadRecordings(preferredSession = null) {
   $('recordingRootMeta').textContent = '保存先を読み込み中…';
   try {
     const data = await requestJson(`${API.frame}/recordings`);
+    if (document.activeElement !== $('playbackDirectory')) $('playbackDirectory').value = data.save_location || '';
     recordingSessions = (data.sessions || []).filter(session =>
       hasExtraEvs ? session.kind === 'both_evs' : ['both', 'both_evs'].includes(session.kind));
     $('recordingRootMeta').textContent = `${data.save_location} · ${recordingSessions.length} セッション`;
@@ -286,7 +290,7 @@ async function loadRecordings() {
     const selectedStillExists = recordingSessions.some((item) => item.session_id === selectedRecordingId);
     if (!selectedStillExists) selectedRecordingId = null;
     if (!selectedRecordingId && recordingSessions.length) {
-      const requestedSession = pageOptions.get('session');
+      const requestedSession = preferredSession || (!playbackDirectoryChanged && pageOptions.get('session'));
       const selected = recordingSessions.find(s => s.session_id === requestedSession);
       if (requestedSession && !selected) throw new Error('指定したセッションがこのBothViewに見つかりません。');
       await selectRecording((selected || recordingSessions[0]).session_id);
@@ -317,6 +321,7 @@ function resetPlayback() {
   $('extraEvsPlayback').hidden = true;
   $('extraEvsPlaybackImage').removeAttribute('src');
   pausePlayback();
+  playbackDirectoryChanged = true;
   playbackManifest = null;
   synchronizedPreviewManifest = null;
   synchronizedPreviewPage = 0;
@@ -558,6 +563,7 @@ function renderPlaybackFrame(index, forceEvs = false) {
   const sessionId = playbackManifest.session_id;
   $('playbackSlider').value = playbackIndex;
   $('playbackFrameImage').src = `${API.frame}/recordings/${encodeURIComponent(sessionId)}/preview/${encodeURIComponent(frame.filename)}`;
+  $('playbackEvsImage').style.visibility = value('playbackDisplay') === 'frame' ? 'hidden' : 'visible';
   const evsSettings = playbackEvsSettings();
   const evsIntervalMs = evsSettings.fps ? 1000 / evsSettings.fps : 0;
   const updateEvs = forceEvs || !playbackRunning || frame.stream_epoch !== lastPlaybackEvsEpoch ||
@@ -789,6 +795,33 @@ async function selectRecording(sessionId) {
     $('dataEmpty').textContent = error.message;
     showToast(error.message, 'error');
   }
+}
+
+async function setImageStorage() {
+  imageStorageInitialized = true;
+  const data = await post(`${API.frame}/set_image_storage`, {mode: value('imageStorage')});
+  showToast('次の録画から画像の保存方法を変更します。');
+  return data;
+}
+
+async function applyPlaybackDirectory() {
+  if (exportIsBusy()) throw new Error('動画出力が終わってから変更してください。');
+  const data = await post(`${API.frame}/playback-directory`, {path: value('playbackDirectory')});
+  pausePlayback();
+  playbackManifest = null;
+  synchronizedPreviewManifest = null;
+  selectedRecordingId = null;
+  selectedRecordingPath = null;
+  exportSource = null;
+  exportSourceSession = null;
+  exportJob = null;
+  if (exportPollTimer) clearTimeout(exportPollTimer);
+  $('playbackFrameImage').removeAttribute('src');
+  $('playbackEvsImage').removeAttribute('src');
+  $('dataDetail').hidden = true;
+  $('dataEmpty').hidden = false;
+  await loadRecordings(data.session_id);
+  showToast('再生フォルダーを変更しました。');
 }
 
 async function updateSave() {
@@ -1270,7 +1303,7 @@ async function refreshStatus() {
     applyTriggerConfiguration(checks[1].value.trigger_configuration, false);
     if (sessionId && !managedBothview) {
       activeSessionId = sessionId;
-      $('sessionLabel').textContent = frameFinalizing ? `保存完了処理中 · ${sessionId}` : sessionId;
+      $('sessionLabel').textContent = frameFinalizing ? `保存・圧縮処理中 · ${sessionId}` : sessionId;
     }
   }
   if (managedBothview) {
@@ -1291,7 +1324,7 @@ function renderBothviewControl(control) {
   const labels = {idle:'PCの録画操作を待っています',waiting_camera:'カメラ接続・設定適用待ち',
     waiting_signal:'録画信号の取得待ち',waiting_inactive:'Masterの停止信号を確認待ち',
     armed:'Masterの録画信号待ち',starting:'録画準備中',recording:'録画中',
-    stopping:'保存完了処理中',disarmed:'トリガー待機を解除しました',
+    stopping:'保存・圧縮処理中',disarmed:'トリガー待機を解除しました',
     error:'操作を完了できませんでした',stop_failed:'停止・保存の確認が必要です'};
   $('bothviewControlState').textContent = labels[state] || state;
   const settings = control.settings;
@@ -1347,7 +1380,7 @@ function videoExportOptions() {
     speed: Number(value('exportSpeed')), fps: Number(value('exportFps')),
     timestamps: $('exportTimestamps').checked,
     window_us: Number(value('playbackWindow')) || 33000,
-    palette: playbackPalette()
+    palette: playbackPalette(), opacity: Number(value('playbackOpacity')) || 0.82
   };
   if (!(options.start_seconds >= 0 && options.end_seconds > options.start_seconds &&
       options.end_seconds <= exportSource.duration_seconds + .001)) {
@@ -1358,10 +1391,11 @@ function videoExportOptions() {
 
 function updateExportEstimate() {
   const sideBySide = value('exportLayout') === 'side_by_side';
-  $('exportEventNote').hidden = !sideBySide;
+  const overlay = value('exportLayout') === 'overlay';
+  $('exportEventNote').hidden = !(sideBySide || overlay);
   $('exportScopeNote').textContent = (sideBySide
     ? '左：BothViewのフレーム ／ 右：BothViewのEVS。'
-    : 'BothViewのフレームだけを書き出します。') +
+    : overlay ? 'BothViewのフレームにEVSを重ねます。濃さ・配色・積算時間は再生設定を使います。' : 'BothViewのフレームだけを書き出します。') +
     (selectedHasExtraEvs ? '追加EVSは動画に含めません。' : '');
   try {
     const options = videoExportOptions();
@@ -1408,7 +1442,7 @@ function renderExportFiles(files, sessionId) {
     const row = document.createElement('div');
     row.className = 'export-file';
     const info = document.createElement('span');
-    const layout = file.options.layout === 'side_by_side' ? 'BothViewのフレーム＋EVS' : 'BothViewのフレームのみ';
+    const layout = file.options.layout === 'overlay' ? 'フレーム＋EVS（重ね合わせ）' : file.options.layout === 'side_by_side' ? 'BothViewのフレーム＋EVS（横並び）' : 'BothViewのフレームのみ';
     info.textContent = `${layout} · ${file.options.speed}× · ${file.duration_seconds.toFixed(2)}秒 · ${file.width}×${file.height} · ${formatBytes(file.size_bytes)}\n${file.filename}`;
     const link = document.createElement('a');
     link.className = 'btn';
@@ -1455,6 +1489,7 @@ async function loadVideoExports(sessionId, preserveSettings = false) {
     exportSource = data.source;
     exportSourceSession = sessionId;
     $('exportSideOption').disabled = !exportSource.has_events;
+    $('exportOverlayOption').disabled = !exportSource.has_events;
     if (!exportSource.has_events) $('exportLayout').value = 'frame';
     if (!preserveSettings) fullExportRange();
     renderExportFiles(data.exports, sessionId);
@@ -1517,7 +1552,7 @@ async function cancelVideoExport() {
 
 
 const actions = {
-  updateSave, setBias, setExtraBias, readBias, readExtraBias, reconnectEvs, reconnectExtraEvs, setPreview, setTrigger,
+  updateSave, setImageStorage, setBias, setExtraBias, readBias, readExtraBias, reconnectEvs, reconnectExtraEvs, setPreview, setTrigger,
   exposureOnce: () => setFrameMode('set_exposure', 'Once'),
   exposureContinuous: () => setFrameMode('set_exposure', 'Continuous'),
   setExposureManual: () => setFrameMode('set_exposure', 'Manual', 'value', 'exposure_manual_value'),
@@ -1542,6 +1577,8 @@ $('mainMenuLink').addEventListener('click', (event) => {
   event.preventDefault();
   showToast('録画を停止して保存完了を確認してから、全体メニューへ戻ってください。', 'error');
 });
+$('applyPlaybackDirectory').addEventListener('click', () => runAction($('applyPlaybackDirectory'), applyPlaybackDirectory));
+$('playbackDisplay').addEventListener('change', () => renderPlaybackFrame(playbackIndex, true));
 $('recordingSearch').addEventListener('input', renderRecordingList);
 $('save_location').addEventListener('input', () => { saveLocationInitialized = true; });
 $('refreshRecordingsButton').addEventListener('click', () =>

@@ -266,3 +266,37 @@ test('export scope follows selected recording and excludes additional EVS', () =
   assert.doesNotMatch(c.element('exportScopeNote').textContent, /追加EVS/);
   assert.equal(c.calls.length, 0);
 });
+
+
+test('overlay export uses playback opacity and one-frame geometry', () => {
+  const c = setup(false);
+  c.element('exportLayout').value = 'overlay';
+  c.element('exportQuality').value = 'standard';
+  c.element('exportStart').value = '0'; c.element('exportEnd').value = '1';
+  c.element('exportSpeed').value = '1'; c.element('exportFps').value = '30';
+  c.element('playbackOpacity').value = '.45'; c.element('playbackWindow').value = '33000';
+  c.element('playbackPalette').value = 'magenta_cyan';
+  c.run("selectedRecordingId = 'sample'; exportSourceSession = 'sample'; exportSource = {duration_seconds:1, width:1800,height:1012,source_fps:10,presets:{standard:{width:1280,maxrate_kbps:3000}}}");
+  const options = c.run('videoExportOptions()');
+  assert.equal(options.layout, 'overlay'); assert.equal(options.opacity, .45);
+  c.run('updateExportEstimate()');
+  assert.match(c.element('exportEstimate').textContent, /1280×720/);
+  assert.match(c.element('exportScopeNote').textContent, /重ね/);
+});
+
+test('image storage selection is sent only to the frame service', async () => {
+  const c = setup(true);
+  c.element('imageStorage').value = 'compact_quarter';
+  await c.run('setImageStorage()');
+  const requests = c.calls.filter(e => e.endpoint === '/set_image_storage');
+  assert.equal(requests.length, 1); assert.equal(requests[0].port, '5002');
+  assert.equal(requests[0].body.mode, 'compact_quarter');
+});
+
+
+test('capture save path initialization does not read the playback directory', async () => {
+  const c = setup(false);
+  await c.run('initializeSaveLocation()');
+  assert.equal(c.calls.some(e => e.endpoint === '/status'), true);
+  assert.equal(c.calls.some(e => e.endpoint === '/recordings'), false);
+});
